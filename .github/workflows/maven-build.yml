@@ -1,0 +1,45 @@
+name: Maven Build and Delivery
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build, Test, and Deliver
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # Jenkins Build stage
+      - name: Build
+        run: mvn -B -DskipTests clean package
+
+      # Jenkins Test stage
+      - name: Test
+        run: mvn test
+
+      - name: Publish JUnit Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-test-results
+          path: target/surefire-reports/*.xml
+          if-no-files-found: warn
+
+      # Jenkins Deliver stage
+      - name: Deliver
+        run: ./jenkins/scripts/deliver.sh
+
